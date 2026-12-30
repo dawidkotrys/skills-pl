@@ -1,50 +1,70 @@
-# Lifecycle 3-STOP — kanoniczna sekwencja końca pracy
+# Koniec pracy nad gałęzią
 
-Jedyne źródło prawdy dla sekwencji executor ↔ user ↔ Manager po implementacji. Plany (Tryb 4A/4B) i briefingi umieszczają **digest (~8 linii) + link tutaj** — nigdy pełną kopię (kopie driftują i pożerają budżet planu).
+Jedyne źródło tej procedury. Plany mają krótki skrót i link tutaj.
 
-## Digest do wklejenia w plan
+## Który przebieg obowiązuje
+
+- **Lekki (domyślny).** Jedna bramka u właściciela na końcu całości.
+- **3-STOP.** Tylko gdy zmiana dotyka logowania, uprawnień, płatności albo danych klientów.
+
+Decyduje rodzaj zmiany. Starsze plany mają wklejony 3-STOP niezależnie od ryzyka; jeśli zmiana nie dotyka tych czterech obszarów, idź przebiegiem lekkim. Ostrzejsza zasada z instrukcji projektu wygrywa.
+
+## Przebieg lekki
+
+1. **Wykonawca** kończy kod i testy, commituje na swojej gałęzi, uzupełnia `/kronikarz live` i raportuje managerowi: co zrobione, co sprawdzone i jak, odchylenia od planu, propozycje do backlogu.
+2. **Manager** sprawdza działanie sam: testy, uruchomiona aplikacja, zrzuty.
+3. **Review** świeżym subagentem, jeśli zmiana dotyka fundamentu albo kończy większą całość. Manager decyduje FIX / BACKLOG / SKIP, wykonawca poprawia, świeży recenzent sprawdza poprawki.
+4. **Bramka** u właściciela: jeden plik HTML, tylko nowe lub zmienione scenariusze, których manager nie mógł sprawdzić. Gdy nie ma takich scenariuszy, nie ma bramki.
+5. `/kronikarz close`, scalenie i push. Przy dużym wdrożeniu manager najpierw pyta właściciela.
+
+## Przebieg 3-STOP
+
+### STOP #1: właściciel sprawdza działanie
+
+Wykonawca kończy jak w punkcie 1. Manager sprawdza sam, co może, i wystawia bramkę. Poprawki idą na tej samej gałęzi, a do ponownego sprawdzenia wracają tylko scenariusze, których dotknęły. Po 3 rundach bez postępu zmniejsz zakres.
+
+### STOP #2: review i decyzje
+
+Świeży subagent robi `/critical-code-review`. Manager przedstawia właścicielowi uwagi prostym językiem: skutek dla użytkownika i rekomendacja FIX / BACKLOG / SKIP. Właściciel zatwierdza zbiorczo albo zmienia pojedyncze. Drobiazgi bez wpływu na działanie manager rozstrzyga sam i tylko o nich informuje.
+
+Po poprawkach ponowne review obejmuje same poprawki i to, na co mogły wpłynąć. Najwyżej 2 takie rundy, potem decyzja: mniejszy zakres albo świadoma luka. Nowy błąd CRITICAL wprowadzony poprawką zawsze uzasadnia kolejną rundę.
+
+### STOP #3: ponowne sprawdzenie
+
+Tylko gdy były poprawki, i tylko scenariusze, których dotknęły.
+
+### Zamknięcie
+
+`/kronikarz close`, potem scalenie. W tych czterech obszarach scalenie, które od razu trafia na produkcję, wymaga zgody właściciela, chyba że wcześniej wyraźnie powiedział „wdróż”.
+
+## Kto czego nie robi
+
+- **Wykonawca** nie robi review własnego kodu, nie scala, nie uruchamia `/kronikarz close` i nie zmienia wspólnych plików: `doc/backlog.md`, `doc/history/README.md`, `doc/plans/README.md`. Zmiany do nich podaje w raporcie. Wypycha swoją gałąź tylko, gdy plan tego wymaga.
+- **Manager** nie poprawia kodu za wykonawcę i nie zleca weryfikacji poprawek ich autorowi: taka kontrola dawała fałszywe APPROVE.
+
+## Wspólne pliki: na gałęzi czy po scaleniu
+
+- Pracuje jedna gałąź: `/kronikarz close` aktualizuje backlog i indeks na niej, przed scaleniem.
+- Pracuje kilka gałęzi: na gałęzi tylko kronika, a backlog i indeks manager aktualizuje po scaleniu, na gałęzi integracyjnej.
+
+## Uwaga pominięta (SKIP)
+
+Zapis w kronice ma cztery pola: Impact, Koszt, Rationale, Re-evaluate gdy. Dzięki nim następny recenzent nie otwiera sprawy od nowa.
+
+## Skrót do planu
+
+Przebieg lekki:
 
 ```markdown
-## Koniec pracy (3-STOP — pełna specyfikacja: ~/.claude/skills/code-manager/references/lifecycle-3stop.md)
+## Koniec pracy (~/.claude/skills/code-manager/references/lifecycle-3stop.md, przebieg lekki)
 
-1. STOP #1 user QA: /kronikarz live → scenariusze inline (co klikasz → czego oczekujesz) → user testuje; poprawki = fix in-branch + ponowny STOP #1.
-2. STOP #2 review: NIE odpalasz /critical-code-review — raportujesz Managerowi; Manager robi review, user decyduje FIX/BACKLOG/SKIP; fixy in-branch + SKIP template.
-3. STOP #3 re-test (tylko jeśli były FIXy): user re-testuje scenariusze dotknięte zmianami.
-4. Raport końcowy do Managera („zlecam /kronikarz close"). NIE pushujesz, NIE mergujesz — Manager owner of remote/main.
+Kod i testy gotowe → commit na gałęzi → /kronikarz live → raport do managera: co sprawdzone i jak, odchylenia, propozycje do backlogu. Bez review własnego kodu, bez scalania, bez zmian w doc/backlog.md i doc/history/README.md.
 ```
 
-## Pełna sekwencja
+Przebieg 3-STOP:
 
-**Dlaczego ten gate istnieje:** bez 3-STOP executor decyduje za usera (naruszenie zasady #1), kronika pisana przed decyzjami dezaktualizuje się, a user traci okno na „ten LOW jest dla mnie ważniejszy niż myślisz". Manual QA = **imposing taste** (zasada #9) — user dotyka realnego produktu, nie raportu o nim.
+```markdown
+## Koniec pracy (~/.claude/skills/code-manager/references/lifecycle-3stop.md, przebieg 3-STOP: <obszar ryzyka>)
 
-### STOP #1 — user QA
-
-1. Executor: implementacja → `/kronikarz live` per faza → scenariusze testowe inline na czat. Reguły scenariuszy: format „co user klika → czego oczekuje", język nie-techniczny; bez DevTools/Profilera — jeśli pomiar jest techniczny, oznacz „Pomijalne dla użytkownika — Manager zweryfikuje pomiarowo"; komendy zawsze do skopiowania 1:1; grupuj 3 scenariusze MUST + reszta opcjonalna (całość ~10 min); scenariusze idą inline na czat ZAWSZE (ADR-0010) + duplikat do sekcji `## 🧪 Testy` kroniki.
-2. User klika, czyta, dotyka realnej aplikacji:
-   - ✅ ok → executor raportuje do Managera (dalej STOP #2),
-   - ⚠️ poprawki → fixy in-branch (commit `fix per user QA`) + `/kronikarz live` update + **ponowny STOP #1**. Cap: po 3 cyklach bez progresu Manager proponuje scope-down/split (patrz manager-values), nie „spróbuj jeszcze raz",
-   - ❌ broken → eskalacja do Managera z opisem co executor odkrył.
-
-### STOP #2 — external review
-
-3. Executor **NIE odpala** `/critical-code-review` — reviewer musi być kimś innym niż autor (autor broni własnych decyzji zamiast je kwestionować; ADR-0002 metodologii). Executor kończy turę raportem dla Managera: TL;DR + status brancha + link do kroniki (tryb autonomiczny: raport wraca do Managera bezpośrednio; wariant dwóch okien: przekazuje go user).
-4. Manager odpala `/critical-code-review` (runda 1 = full), tłumaczy findings na human language, user decyduje per-finding: **FIX / BACKLOG / SKIP**.
-5. Executor: fixy dla FIX + SKIP entries z templatem (Impact / Koszt / Rationale / Re-evaluate gdy) + `/kronikarz live` update.
-6. Manager: weryfikacja fixów przez `/critical-code-review` w **trybie re-review** (diff + blast radius + status poprzednich findingów — nie pełny re-hunt). **Budżet: max 2 rundy re-review** — po 2. bez APPROVE decyzja usera (scope-down / known-gap), nie trzecia runda. Nowy CRITICAL wprowadzony przez fix = pełnoprawna runda (nadal re-review). Werdykt NEEDS PRODUCT DECISION = pauza na decyzję usera. Fixów nie weryfikuje ich autor (self-verify daje fałszywe APPROVE).
-
-### STOP #3 — re-test (tylko jeśli były FIXy)
-
-7. User re-testuje **scenariusze, których dotykały zmiany z review** — nie pełny rerun. Zero FIXów (wszystko BACKLOG/SKIP) → STOP #3 pomijany.
-
-### Close + merge (Manager)
-
-8. Executor: raport końcowy do Managera — „wszystko ✅, zlecam `/kronikarz close`".
-9. Manager: sanity check kroniki → `/kronikarz close` (Digest kroniki, sekcja Manager close, update backlog + indeks, commit).
-10. **Autonomy gate:** Manager pyta „merge?" i czeka na explicit „akcept" — merge to akcja trudno odwracalna, więc zawsze human-in-the-loop (ADR-0001 metodologii). Po akcept: `git push` + merge + wpisanie merge SHA do kroniki. Jeśli to ostatni slice inicjatywy → Tryb 5D archive.
-
-## Ownership dokumentów i twarde zakazy per rola
-
-- **Executor OWNS (per-branch, edytuje in-branch):** `doc/history/YYYY-MM-DD-<branch>.md` (kronika live), `doc/plans/<branch>.md` / bridge plan (update przy zmianie scope), wpisy przygotowane do backlogu (jako propozycje w raporcie).
-- **Executor NIE DOTYKA (shared, single-writer = Manager post-merge):** `doc/backlog.md`, `doc/history/README.md`, `doc/plans/README.md` — dwa równoległe branche edytujące te pliki = gwarantowany konflikt. *Wyjątek solo-work:* gdy Manager explicit napisze „nie ma równoległych branchy, możesz updatować backlog in-branch" — wtedy wolno.
-- **Executor:** nie odpala `/critical-code-review`, nie pushuje, nie merguje, nie robi `/kronikarz close`, nie weryfikuje własnych fixów jako „re-review".
-- **Manager:** nie modyfikuje kodu produktowego (każdy fix idzie przez executora), nie merguje bez „akcept", nie zleca 3. rundy re-review zamiast decyzji usera.
+STOP #1 właściciel sprawdza działanie → STOP #2 review świeżym subagentem i decyzje FIX/BACKLOG/SKIP → STOP #3 ponowne sprawdzenie, jeśli były poprawki → raport do managera. Bez review własnego kodu, bez scalania, bez zmian w doc/backlog.md i doc/history/README.md.
+```

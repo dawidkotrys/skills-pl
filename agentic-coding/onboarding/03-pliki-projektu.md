@@ -11,10 +11,11 @@ Metodologia trzyma wszystko ważne w plikach na dysku, nie w pamięci rozmowy (m
 | `doc/plans/<slug>/prd.md` | Dokument docelowy dużej inicjatywy | `/to-prd` |
 | `doc/plans/<slug>/backlog.md` | Etapy inicjatywy rozpisane na zadania | `/to-prd` + `/to-tasks` |
 | `doc/plans/<branch>.md` | Plan pojedynczego małego taska | Manager |
+| `doc/plans/<slug>/bridges/<branch>.md` | Krótki plan gałęzi w dużej inicjatywie | Manager |
 | `doc/decisions/NNNN-*.md` | Decyzje architektoniczne (ADR) | `/grill` (rzadko) |
 | `doc/backlog.md` | Lista zadań, pomysłów, bugów | Manager + Ty |
 | `doc/history/YYYY-MM-DD-*.md` | Kroniki zmian per branch | Executor (live) + Manager (close) |
-| `doc/code-reviews/*.md` | Raporty z przeglądów kodu | Manager |
+| `doc/code-reviews/*.md` | Raporty z przeglądów kodu i PRD | Recenzent (świeży agent) |
 | `doc/session/*.md` | Zapis kontekstu przed `/clear` (poza gitem) | komendy save/restore |
 
 ## CLAUDE.md — konwencje repo

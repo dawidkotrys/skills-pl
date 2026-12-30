@@ -1,189 +1,83 @@
 ---
 name: to-prd
-description: 'Zamień bieżący kontekst rozmowy na PRD (destination document) + folder inicjatywy `doc/plans/<slug>/` z dwoma plikami - `prd.md` (vision + slices) i `backlog.md` (scaffold ze statusem `[ ] niezdetailowany` per slice). Używaj kiedy chcesz utrwalić ustalenia z grillingu/rozmowy jako trwały dokument zanim zaczniecie implementację — szczególnie przy dużych inicjatywach przed `/to-tasks` rozbijaniem slicesów na taski. Triggery - "napisz PRD", "stwórz PRD", "PRD z naszej rozmowy", "destination document", "zarys planu", "nowa inicjatywa". NIE auto-trigger.'
-disable-model-invocation: true
+description: 'Zamienia ustalenia z rozmowy w PRD dużej inicjatywy: folder doc/plans/<slug>/ z prd.md (cel, decyzje, slice''y) i szkieletem backlog.md. Użyj, gdy właściciel prosi o PRD albo gdy praca jest za duża na zwykły plan gałęzi.'
+argument-hint: "[opcjonalnie: tytuł inicjatywy]"
 ---
 
-# `/to-prd` — Konwersacja → folder inicjatywy + PRD + scaffold backlog
+# `/to-prd`
 
-Ten skill bierze bieżący kontekst rozmowy i zrozumienie kodu, i produkuje **trzy artefakty na dysku**:
+Kolejność: `/grill` (opcjonalnie) → **`/to-prd`** → `/critical-prd-review` → `/to-tasks slice 1` → wykonanie.
 
-1. Folder `doc/plans/<slug>/` (nowy)
-2. `doc/plans/<slug>/prd.md` — destination document (vision, vertical slices, slice-level acceptance)
-3. `doc/plans/<slug>/backlog.md` — scaffold (metadata header + sekcja per slice ze statusem `[ ] niezdetailowany` + skopiowane slice purpose/acceptance z PRD)
+Piszesz z tego, co już ustalono w rozmowie i co wynika z repo. Nie przesłuchujesz właściciela; od tego jest `/grill`. Pytasz tylko o decyzję produktową, bez której nie da się podzielić pracy.
 
-**NIE przesłuchuj użytkownika** — po prostu zsyntetyzuj to, co już wiesz z konwersacji + kodu. Dokładnie dwa punkty interakcji: (a) potwierdzenie podziału na slice'y (Krok 2), (b) potwierdzenie sluga folderu (Krok 3a).
+Efekt: `doc/plans/<slug>/prd.md` i `doc/plans/<slug>/backlog.md`. Na zadania dzieli dopiero `/to-tasks`, slice po slice'ie, bo wcześniejszy podział dezaktualizuje się po pierwszym etapie.
 
-**Budżet długości PRD: celuj w 150-300 linii.** PRD >400 linii to sygnał, że albo inicjatywę trzeba podzielić na dwa PRD-y, albo szczegółowe kontrakty/inwarianty próbują mieszkać w PRD zamiast w dedykowanej sekcji `Invariants` lub ADR-ze. Destination document ma być czytelny dla właściciela produktu w jedno posiedzenie — dokument, którego docelowy czytelnik nie przeczyta, nie pełni swojej funkcji, a każdy downstream skill (audyt PRD × N rewizji, /to-tasks per slice, executor per slice) płaci za jego objętość wielokrotnie.
+## Kroki
 
-## Pozycja w workflow
+1. **Kontekst.** Instrukcje projektu (`AGENTS.md` albo `CLAUDE.md`), `CONTEXT.md` (używaj jego słownictwa), związane ADR-y w `doc/decisions/`, inne inicjatywy w `doc/plans/` (czy się nie pokrywają) i kod, którego dotyczy praca.
+2. **Podział na slice'y.** Każdy przechodzi przez wszystkie potrzebne warstwy i daje się pokazać lub sprawdzić samodzielnie. Zwykle 3–8. Mniej: może wystarczy zwykły plan `doc/plans/<gałąź>.md`. Więcej: rozważ dwa PRD. Pokaż podział właścicielowi prostym językiem. Gdy pracujesz bez niego, zatwierdź go sam i dopisz do listy decyzji na później.
+3. **Slug.** Wybierasz sam: małe litery, myślniki, bez polskich znaków i numerów, krótki. Sprawdź, czy taki folder nie istnieje.
+4. **`prd.md`**, potem **`backlog.md`** według wzorów. Warunki odbioru kopiujesz do backlogu, żeby wykonawca nie wracał do PRD przy każdym zadaniu.
 
-```
-/grill (opcjonalny grilling) → [ /to-prd ] → /to-tasks slice 1 → agent wykonuje → ...
-                                  ↓
-                           folder + prd.md + backlog.md scaffold
-```
+Celuj w 150–300 linii PRD. Dłuższego właściciel nie przeczyta, a każdy kolejny agent płaci za jego objętość. Jedna reguła ma jedno miejsce: pełne kontrakty i tabele stanów idą do `Invariants`, a reszta do nich linkuje. Ścieżek plików w PRD nie podawaj, bo szybko się starzeją.
 
-`/to-prd` zostawia inicjatywę w stanie **gotowym do `/to-tasks`** — slice'y są zdefiniowane w PRD, ale **nierozbite na taski wykonawcze**. Manager wraca później z `/to-tasks slice <N>` żeby rozpisać konkretny etap.
+## Po napisaniu
 
-## Pojedyncza odpowiedzialność
+- `/critical-prd-review` poprawia PRD w kolejnych wersjach. To normalne.
+- Po werdykcie Ready przenieś ostateczne warunki odbioru do `backlog.md`, inaczej wykonawca dostanie stare.
+- Po starcie implementacji zmiana wymagań to świadoma decyzja z właścicielem, a nie ciche poprawienie warunku pod gotowy kod.
 
-Tworzysz folder + PRD + scaffold backlog. Konkretnie **NIE robisz**:
+## Wzór `prd.md`
 
-- Nie rozbijasz slicesów na taski wykonawcze (to robi `/to-tasks` — slice po slice'cie, w pętli z managerem)
-- Nie commit'ujesz (manager owns docs commits — rule projektowa)
-- Nie eksplorujesz pełnego repo (rule surgical — czytasz wystarczająco żeby napisać sensowne slices)
-- Nie tworzysz ADR-ów (to robi `/grill` — proponuje ADR-y oszczędnie, gdy decyzja jest hard-to-reverse + zaskakująca + wynik trade-off'u)
-
----
-
-## Flow
-
-### Krok 1: Eksploruj repo dla kontekstu
-
-Cel: respektować **język domeny** projektu i istniejące decyzje.
-
-- Przeczytaj `CONTEXT.md` (jeśli istnieje) — używaj słownika domeny konsekwentnie w PRD
-- Sprawdź `doc/decisions/` (lub `docs/adr/`) — relevantne ADR-y dla obszaru który PRD dotyka
-- Przeskanuj `doc/plans/` — czy jest aktywna powiązana inicjatywa? Jeśli tak — flag dla user'a (możliwy overlap, dependency, lub merge dwóch w jeden)
-
-Limit: **max 5-7 plików** czytanych w pełni. Surgical — czytasz żeby PRD był spójny z resztą repo, nie buduj pełnej mapy.
-
-### Krok 2: Zarysuj główne moduły i vertical slices
-
-Aktywnie szukaj okazji do wyodrębnienia **głębokich modułów** (deep modules — Ousterhout). Głęboki moduł enkapsuluje dużo funkcjonalności w prostym, testowalnym interfejsie który rzadko się zmienia.
-
-**Vertical slicing** dla slicesów (tracer-bullet pattern):
-- Każdy slice cuts through ALL integration layers end-to-end (schema → API → UI → tests)
-- Slice jest demoable / verifiowalny samodzielnie
-- Preferuj **wiele cienkich slicesów** zamiast kilku grubych
-
-**Heurystyka liczby slicesów:** 3-8 vertical slices typowo. Mniej = inicjatywa może być za mała na PRD (rozważ luźny plan w `doc/plans/<slug>.md`). Więcej = warto split na dwa PRD'y.
-
-Skonfrontuj proponowany podział z user'em — czy slice'y odpowiadają jego oczekiwaniom? Iteruj zanim zaczniesz pisać PRD.
-
-### Krok 3a: Wybierz slug + utwórz folder
-
-**Slug** = kebab-case nazwa folderu, derivowana z tytułu inicjatywy. Zasady:
-- Lowercase, słowa rozdzielone `-`
-- Bez polskich znaków (ż → z, ł → l) — żeby ścieżka była portable
-- Krótki, ale unikalny (nie myli się z innymi inicjatywami)
-- Bez prefiksu numerowanego (PRD'y są referowane przez slug, nie numer)
-
-**Flow:**
-1. Zaproponuj slug: *"Slug folderu: `<proposed-slug>`. Akceptujesz lub podaj inny?"*
-2. Czekaj na potwierdzenie / override'a (one-line interaction)
-3. **Verify** że folder nie istnieje — `ls doc/plans/<slug>/`. Jeśli istnieje, zaalarmuj user'a (możliwy duplikat lub kolizja z poprzednią inicjatywą).
-4. Utwórz folder: `mkdir -p doc/plans/<slug>/`
-
-**Przykład sluga:** *"Offline mode dla Knowledge / Source items"* → `offline-mode-knowledge-source-items`
-
-### Krok 3b: Napisz `prd.md`
-
-Pełna ścieżka: `doc/plans/<slug>/prd.md`. Użyj template'u poniżej.
-
-**Krytyczne dla późniejszego scaffolding'u** (Krok 3c) i konsumpcji przez `/to-tasks`:
-- Slice headings w formacie `## Slice N: <tytuł>` — żeby anchor był deterministic (`#slice-1-<slug>`)
-- Per-slice section MUSI mieć **Slice purpose** (jedno-dwa zdania) i **Slice acceptance** (lista bullet'ów) — to są pola które `/to-tasks` konsumuje, agent wykonawczy też na nich operuje
-
-### Krok 3c: Scaffold `backlog.md`
-
-Pełna ścieżka: `doc/plans/<slug>/backlog.md`. Użyj template'u poniżej.
-
-**Co skill robi:**
-1. Bierze sekcje slice'ów z `prd.md` — treść masz w kontekście po Write, nie czytaj pliku ponownie
-2. Generuje frontmatter metadata (`status: init`, `current_slice: null`, `total_slices: <N>`, `last_update: <today>`)
-3. Generuje sekcję per slice — kopiuje **Slice purpose** + **Slice acceptance** z PRD do backlog'u
-4. W każdej sekcji slice'a wstawia placeholder `_Slice niezdetailowany. Manager invoke /to-tasks slice <N> żeby rozbić na taski._`
-5. Status każdego slice'a: `[ ] niezdetailowany`
-
-**Dlaczego kopia, nie link:**
-- Backlog ma być **self-contained execution document** — agent wykonawczy nie powinien wracać do PRD per task
-- Linki do PRD są dodatkowe (sekcja `[→ prd.md#slice-N]`), ale acceptance i purpose są w backlog'u directly
-
-**Lifecycle PRD po `/to-prd` — kto może go zmieniać:**
-- `/critical-prd-review` (następny krok pipeline'u) **iteruje PRD** — rewizje rev1→revN poprawiające acceptance/decyzje po feedbacku audytora są normalną częścią flow, NIE red flagiem.
-- **Po werdykcie Ready agent-autor PRD re-synchronizuje kopie acceptance w `backlog.md`** z finalną wersją PRD (kopia była robiona z wersji pre-audit — bez re-synca backlog egzekwuje przestarzałe kryteria).
-- Po starcie implementacji PRD jest stabilny: zmiana wymagań w trakcie = wróć do `/grill` + świadoma rewizja z userem, nie ciche edytowanie acceptance pod implementację. Detal odkryty w rewizjach (pełne kontrakty, tabele stanów) kieruj do sekcji `Invariants` w PRD lub do ADR-a — nie pompuj nim „Decyzji implementacyjnych".
-
----
-
-## Template `prd.md`
+Nagłówki slice'ów i pola `Slice purpose` oraz `Slice acceptance` czyta `/to-tasks`, więc zostaw je w tej formie.
 
 ```markdown
 # <Tytuł inicjatywy>
 
 ## Problem
-
-Problem, z którym mierzy się użytkownik, z perspektywy użytkownika.
+Z perspektywy użytkownika.
 
 ## Rozwiązanie
-
-Rozwiązanie problemu, z perspektywy użytkownika.
+Z perspektywy użytkownika.
 
 ## User Stories
+6–12 intencji, nie warunków odbioru.
 
-Zwięzła, ponumerowana lista **intencji** użytkownika — typowo 6-12 stories. Każda w formacie:
-
-1. Jako <aktor>, chcę <funkcjonalność>, żeby <korzyść>
-
-Story = intencja, NIE kryterium akceptacji przebrane w formę story (acceptance mieszka per slice). Jeśli lista rośnie ponad ~12, prawdopodobnie przepisujesz acceptance criteria — skonsoliduj do intencji.
+1. Jako <aktor>, chcę <funkcja>, żeby <korzyść>
 
 ## Decyzje implementacyjne
-
-Lista decyzji implementacyjnych, które zostały podjęte — poziom: moduły, interfejsy, decyzje architektoniczne, zmiany schematu, kontrakty API (nazwane, nie rozpisane).
-
-Guardy długości:
-- NIE umieszczaj konkretnych ścieżek plików ani fragmentów kodu — szybko się dezaktualizują. Konkrety lądują w `backlog.md` per task (zadanie `/to-tasks`).
-- Decyzja = kilka zdań. **Wielosetsłowny kontrakt / tabela przejść stanów / pełen inwariant NIE mieszka w tej sekcji** — przenieś do dedykowanej sekcji `## Invariants` na końcu PRD (lub do ADR-a) i zlinkuj. Inaczej ta sekcja puchnie do nieczytelności, a jej treść dubluje się w acceptance.
-
-## Invariants (opcjonalna)
-
-Dom dla pełnych kontraktów, które muszą być precyzyjne: tabele przejść stanów, ownership rules, twarde limity. Slice acceptance i Decyzje implementacyjne LINKUJĄ tu (`#invariants`), zamiast powtarzać treść — jeden kontrakt ma jedno miejsce, nie 3-5 kopii w różnych sekcjach.
+Moduły, interfejsy, architektura, zmiany danych, kontrakty API. Po kilka zdań. Przy decyzji: co odrzucono.
 
 ## Decyzje testowe
-
-Lista decyzji testowych. Uwzględnij:
-
-- Opis tego, co stanowi dobry test (testuj zewnętrzne zachowanie, nie szczegóły implementacyjne)
-- Które moduły będą testowane
-- Prior art dla testów (podobne typy testów już istniejące w kodzie)
+Co będzie testowane i na jakim poziomie. Podobne testy, które już są w kodzie.
 
 ## Vertical slices
 
-Każdy slice = sekcja z fixed format (kontrakt z `/to-tasks` i `backlog.md`).
+## Slice 1: <Krótki tytuł>
 
-### Slice 1: <Krótki tytuł>
-
-**Slice purpose:** <jedno-dwa zdania — co ten slice osiąga end-to-end>
+**Slice purpose:** <jedno lub dwa zdania: co działa po tym etapie>
 
 **Slice acceptance:**
-- <verifiowalne kryterium 1>
-- <verifiowalne kryterium 2>
-- <verifiowalne kryterium 3>
+- <sprawdzalny warunek>
+- <sprawdzalny warunek>
 
-**Decyzje slice-level:** <opcjonalnie — niuanse implementacyjne których nie chcesz w głównej sekcji "Decyzje implementacyjne", bo są specyficzne dla tego slice'a>
+**Decyzje slice-level:** <opcjonalnie>
 
-### Slice 2: <Krótki tytuł>
+## Slice 2: <Krótki tytuł>
 
-**Slice purpose:** ...
-**Slice acceptance:**
-- ...
-
-### Slice 3: ...
+…
 
 ## Out of scope
+Czego świadomie nie robimy.
 
-Opis rzeczy, które są **poza zakresem** tego PRD. Ta sekcja jest kluczowa dla jasnej definicji "done".
+## Invariants
+Opcjonalnie: pełne kontrakty, tabele stanów, twarde limity.
 
 ## Dodatkowe uwagi
-
-Wszelkie dalsze notatki dotyczące funkcji.
+Opcjonalnie.
 ```
 
----
-
-## Template `backlog.md` (scaffold)
+## Wzór `backlog.md`
 
 ```markdown
 ---
@@ -191,84 +85,34 @@ prd: prd.md
 status: init
 current_slice: null
 total_slices: <N>
-last_update: <YYYY-MM-DD>
+last_update: <RRRR-MM-DD>
 ---
 
 # Backlog — <Tytuł inicjatywy>
 
-> Backlog wykonawczy. Slice-level scope i acceptance są w [prd.md](prd.md).
-> Statusy slicesów: `[ ] niezdetailowany` | `🔄 in-progress` | `✅ done`.
-> Statusy tasków: `[ ]` niezrobione | `🔄 in-progress` | `👀 to-review` | `✅ done`.
+> Backlog wykonawczy. Zakres i warunki odbioru pochodzą z [prd.md](prd.md).
+> Statusy slice'ów: `[ ] niezdetailowany` | `🔄 in-progress` | `✅ done`.
+> Statusy zadań: `[ ]` niezrobione | `🔄 in-progress` | `👀 to-review` | `✅ done`.
 
 ## Slice 1: <Tytuł z PRD> [ ] niezdetailowany
 
-**Slice purpose** (z PRD): <skopiuj z prd.md#slice-1>
-**Pełny kontekst:** [→ prd.md#slice-1](prd.md#slice-1-<slug>)
+**Slice purpose** (z PRD): <kopia>
+**Pełny kontekst:** [prd.md, slice 1](prd.md#slice-1-<slug-tytułu>)
 
 **Slice acceptance** (z PRD):
-- <skopiuj kryterium 1>
-- <skopiuj kryterium 2>
-- <skopiuj kryterium 3>
+- <kopia>
 
 ### Tasks
 
-_Slice niezdetailowany. Manager invoke `/to-tasks slice 1` żeby rozbić na taski._
+_Slice niezdetailowany. Uruchom `/to-tasks slice 1`._
 
 ---
 
 ## Slice 2: <Tytuł z PRD> [ ] niezdetailowany
 
-**Slice purpose** (z PRD): ...
-**Pełny kontekst:** [→ prd.md#slice-2](prd.md#slice-2-<slug>)
-
-**Slice acceptance** (z PRD):
-- ...
-
-### Tasks
-
-_Slice niezdetailowany. Manager invoke `/to-tasks slice 2` żeby rozbić na taski._
-
----
-
-## Slice <N>: ...
+…
 ```
 
----
+Status frontmattera: `init` → `in-progress` → `done`. Status slice'a stoi w jego nagłówku.
 
-## Convention linkowania
-
-Wszystkie skille produkujące dokumentację używają **standard markdown** linków:
-
-- Format: `[label](relative/path/to/file.md#anchor)`
-- Linki **relative** zawsze (Obsidian buduje graph, GitHub renderuje natywnie, linters je sprawdzają)
-- Anchor: lowercase + dashes (GitHub auto-slug — `## Slice 2: Sync engine` → `#slice-2-sync-engine`)
-- Slice IDs `Slice <N>` jako referencja w PRD/backlog
-- Task IDs `T<slice>.<num>` (generowane przez `/to-tasks` w fazie task breakdown'u) jako lingua franca: backlog → commits → kroniki → code reviews → ADR-y
-
-W PRD linkuj do:
-- `CONTEXT.md` (jeśli używasz terminów ze słownika)
-- ADR-y w `doc/decisions/NNNN-*.md` (relevantne dla decyzji architektonicznych)
-- Powiązane PRD-y w `doc/plans/<other-slug>/prd.md` (jeśli inicjatywy mają zależności)
-
----
-
-## Anti-patterny
-
-| Pokusa | Dlaczego nie | Co zamiast |
-|---|---|---|
-| "Wpiszę konkretne ścieżki plików w decyzjach implementacyjnych" | Ścieżki plików dezaktualizują się szybko, PRD ma żyć długo. | Decyzje high-level w PRD; konkretne pliki w `backlog.md` per task (`/to-tasks`). |
-| "Rozbiję slice 1 na taski od razu w PRD" | Mieszasz odpowiedzialności — PRD to vision, taski to execution. | PRD zostaje na poziomie slice. `/to-tasks` invoke później rozbija slice na taski. |
-| "Zapomnę o `Slice acceptance` — wystarczy `Slice purpose`" | `/to-tasks` i agent wykonawczy konsumują acceptance. Bez nich = slice mglisty. | Każdy slice MUSI mieć acceptance (3-5 verifiowalnych kryteriów). |
-| "Wpiszę pełny kontrakt/tabelę stanów do Decyzji implementacyjnych" | 300-słowne bullety robią PRD nieczytelnym i duplikują się w acceptance — to główny realny wektor puchnięcia PRD. | Sekcja `## Invariants` (lub ADR) + link z decyzji i acceptance. |
-| "Ta sama treść w Decyzjach, Slice acceptance i Decyzjach testowych" | Każdy przyszły czytelnik (audytor × N rewizji, /to-tasks, executor) czyta ją wielokrotnie; kopie driftują. | Jeden kontrakt = jedno miejsce + linki. |
-| "Commitnę po Write żeby nic nie zginęło" | Manager owns docs commits. | Zostawiasz pliki na dysku (uncommitted). Manager commituje sam. |
-
----
-
-## Zasady ogólne
-
-- **Polski w body, polski w description** (per `skills-pl/CLAUDE.md` convention)
-- **Imperative form** — "Wczytaj CONTEXT.md", nie "Powinieneś wczytać"
-- **Bez przesłuchiwania** — synthesizuj z konwersacji, jedyne pytanie to slug folderu (Krok 3a)
-- **Verify before recommend** — slice'y które proponujesz muszą być real (pliki które referujesz istnieją, lub explicit zaznaczone jako "nowe")
-- **Polskie znaki w kodzie/ścieżkach** — NIE. Slug bez ł/ż/ć itp.
+$ARGUMENTS

@@ -23,9 +23,10 @@ Co jest **uniwersalne** (działa wszędzie):
 
 Co jest **opinionated** (możesz nie lubić):
 
-- **Workflow z 3 STOP-ami** — implementacja → user QA → external code review (przez Code Managera, nie samego implementera) → re-test → kronikarz close → autonomy gate "merge?/akcept" → merge przez Managera
+- **Jedna krótka bramka na końcu**: Manager sam sprawdza działanie, zleca code review świeżemu subagentowi (nigdy autorowi kodu), a do Ciebie trafiają tylko scenariusze, których nie mógł sprawdzić. Pełny przebieg z 3 STOP-ami obowiązuje przy logowaniu, uprawnieniach, płatnościach i danych klientów
+- **Autonomia Managera**: commity, push, scalanie i zwykłe wdrożenia robi sam; pyta przed dużym wdrożeniem, wysyłką do ludzi, nieodwracalnym usunięciem i decyzją produktową
 - **Markdown-first trackery** — `doc/backlog.md`, `doc/decisions/` zamiast GitHub Issues / Linear / Jira
-- **Manager values** — komunikacja agent→manager bez presji (research-backed: badanie Anthropic 2026-04-02 pokazuje że presja → reward hacking)
+- **Komunikacja bez presji** między agentami (research-backed: badanie Anthropic 2026-04-02 pokazuje że presja → reward hacking)
 - **Polski jako język domyślny** w skilach (kod / commit messages / ADR-y mogą być w dowolnym języku)
 - **Struktura `doc/`** zamiast `docs/`
 
@@ -44,8 +45,8 @@ Kluczowe założenia:
 2. **Vertical slices > horizontal slices** — zawsze przekrój przez wszystkie warstwy
 3. **Clear > Compact** — `/clear` reset jest tańszy niż `/compact` z zaśmieconym kontekstem (plus `/save-session-*` + `/restore-session-*` slash commands jeśli musisz utrzymać kontekst)
 4. **Persistent kontekst na dysku** — sesja jest ulotna, dysk jest trwały (Memento problem)
-5. **Po co reviewować coś co nie działa** — najpierw user QA (imposing taste), potem external code review przez Managera, kronika na końcu
-6. **Implementer pulls, reviewer pushes** — Code Manager (Opus) reviewuje pracę agenta wykonawczego (Sonnet), nie sam siebie
+5. **Po co reviewować coś co nie działa** — najpierw testy i sprawdzenie działania, potem external code review, na końcu Twoja bramka (imposing taste) i domknięcie kroniki
+6. **Implementer pulls, reviewer pushes** — pracę agenta wykonawczego ocenia świeży subagent z czystym kontekstem, a nie autor ani Manager
 
 Pełna lista 10 zasad: [agentic-coding/onboarding/02-zasady-metodologii.md](./agentic-coding/onboarding/02-zasady-metodologii.md).
 

@@ -15,7 +15,7 @@ agentic-coding/
 
 Sugerowana kolejność:
 
-1. **[00-start.md](./onboarding/00-start.md)** — główny przewodnik procesu: aktorzy, Twoje cztery punkty decyzyjne, trzy ścieżki wg skali (mały task / duża inicjatywa / bug).
+1. **[00-start.md](./onboarding/00-start.md)** — główny przewodnik procesu: aktorzy, kiedy praca czeka na Ciebie, trzy ścieżki wg skali (mały task / duża inicjatywa / bug).
 2. [02-zasady-metodologii.md](./onboarding/02-zasady-metodologii.md) — 10 fundamentalnych zasad, które stoją za procesem.
 3. [03-pliki-projektu.md](./onboarding/03-pliki-projektu.md) — kluczowe pliki na dysku: `CLAUDE.md`, `CONTEXT.md`, `doc/plans/`, `doc/decisions/`, `doc/backlog.md`, kroniki.
 4. [07-instalacja.md](./onboarding/07-instalacja.md) — jak zainstalować skille.
@@ -32,10 +32,10 @@ Sugerowana kolejność:
 | `to-tasks` | Task breakdown bieżącego slice'a — manager invoke per slice w pętli, rozbija slice na 3-7 granularnych tasków z file targets + acceptance |
 | `diagnose` | Zdyscyplinowana pętla diagnostyczna dla bugów i regresji |
 | `repo-onboarding` | Onboarding nowego repo: CLAUDE.md, CONTEXT.md, doc/ structure |
-| `code-manager` | Bird's-eye manager: planowanie, dispatch do subagentów, weryfikacja, archive po close inicjatywy |
+| `code-manager` | Bird's-eye manager: planowanie, dispatch do subagentów, weryfikacja, scalanie, archive po close inicjatywy |
 | `critical-code-review` | Krytyczne code review przez doświadczonego architekta |
 | `design-checker` | Weryfikacja zgodności kodu UI z design systemem (kolory, typografia, spacing, radius) |
-| `kronikarz` | Dokumentacja zmian, ADR creation, update CHANGELOG / backlog |
+| `kronikarz` | Kronika gałęzi: decyzje i powody, świadome luki, testy; przy close także backlog i indeks kronik |
 
 ### Slash commands (session-state)
 
@@ -58,8 +58,8 @@ Każdy skill respektuje uniwersalne zasady (patrz [02-zasady-metodologii.md](./o
 - **Grill > eager planning** — `/grill` przed `/to-prd` (Manager wskazuje handoff)
 - **Per-slice planning loop** — `/to-tasks` rozbija JEDEN slice na taski przed startem agenta, kolejny slice rozpisuje się dopiero po close poprzedniego (manager-driven cadence, nie wszystko z góry)
 - **Persistent kontekst** — `/repo-onboarding` zakłada `CONTEXT.md`, `/kronikarz` żyje przez cały lifecycle taska (live mode)
-- **Build feedback loop FIRST** — `/diagnose` Faza 1 to reprodukcja w fast/deterministic loop
-- **External review na dwóch poziomach** — `/critical-prd-review` na poziomie wymagań (po `/to-prd`, przed `/to-tasks`); `/critical-code-review` na poziomie kodu (po STOP #1 user QA, przed merge). Oba odpala Code Manager w świeżym subagencie, NIE agent wykonawczy — peer review principle (autor nie recenzuje własnej pracy). PRD review łapie luki bezpieczeństwa/skalowania **zanim** powstanie kod
-- **Po co reviewować coś co nie działa** — najpierw user QA (zasada #9 imposing taste), potem external review, kronikarz close na końcu
-- **Komunikacja bez presji** — `code-manager/references/manager-values.md` (research-backed: badanie Anthropic 2026-04-02)
-- **Autonomy gate** — Manager merguje, ale po user "akcept" (zasada #10: crucial decisions z udziałem człowieka)
+- **Build feedback loop FIRST** — `/diagnose` zaczyna od szybkiego, powtarzalnego odtworzenia błędu
+- **External review na dwóch poziomach** — `/critical-prd-review` na poziomie wymagań (po `/to-prd`, przed `/to-tasks`); `/critical-code-review` na poziomie kodu (przed merge, przy zmianach fundamentu i na końcu większej całości). Oba w świeżej sesji lub subagencie, NIE u autora — peer review principle (autor nie recenzuje własnej pracy). PRD review łapie luki bezpieczeństwa/skalowania **zanim** powstanie kod
+- **Po co reviewować coś co nie działa** — najpierw testy i sprawdzenie działania, potem external review, na końcu bramka u właściciela (zasada #9 imposing taste) i kronikarz close
+- **Komunikacja bez presji** — zlecenia w `/code-manager` opisują fakty, nie presję (research-backed: badanie Anthropic 2026-04-02)
+- **Autonomy gate** — Manager commituje i scala sam, a zatrzymuje się przed dużym wdrożeniem, wysyłką do ludzi, nieodwracalnym usunięciem i decyzją produktową (zasada #10: crucial decisions z udziałem człowieka)

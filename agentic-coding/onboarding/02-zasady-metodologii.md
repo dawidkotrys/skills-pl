@@ -54,7 +54,7 @@ Vertical TDD wymusza pojedyncze decyzje implementacyjne.
 
 ## 8. Build feedback loop FIRST
 
-Phase 1 of `/diagnose`: zanim zaczniesz **fixować**, zbuduj **fast, deterministic feedback loop**. Reprodukuj buga w teście / scenariuszu który leci za 1s nie 60s.
+Od tego zaczyna `/diagnose`: zanim zaczniesz **fixować**, zbuduj **fast, deterministic feedback loop**. Reprodukuj buga w teście / scenariuszu który leci za 1s nie 60s.
 
 90% buga jest fixed gdy masz solidny feedback loop. Wtedy hipotezy weryfikujesz w sekundach, nie minutach. Inwestycja w feedback loop zwraca się 10x.
 
@@ -66,7 +66,7 @@ Bez human touch wszystko wygląda jak slop. AI generuje "OK", człowiek narzuca 
 
 QA nie jest linią finishową — jest **pętlą**. Znajdujesz problemy, dorzucasz issues, agent fixuje, wracasz do QA. *Anti-pattern:* "merge bo QA przeszło".
 
-**Konsekwencja:** zawsze manualny QA pass. Klikaj przez aplikację. Czytaj copy. Dotknij rzeczywistego obiektu.
+**Konsekwencja:** to, co widać, ocenia człowiek. Klikaj przez aplikację. Czytaj copy. Dotknij rzeczywistego obiektu. Agent najpierw sam sprawdza to, co da się sprawdzić bez Ciebie.
 
 ## 10. Crucial decisions wymagają wielu ludzi
 

@@ -1,94 +1,30 @@
 ---
 name: grill
-description: 'Sesja przesłuchania, która konfrontuje twój plan z istniejącym modelem domenowym, doprecyzowuje terminologię i aktualizuje dokumentację (CONTEXT.md, ADR-y) na bieżąco, w miarę krystalizowania się decyzji. Używaj kiedy chcesz stress-testować plan względem języka projektu i udokumentowanych decyzji — zwłaszcza przed `/to-prd` przy large initiative. Triggery - "grill", "grilling", "przesłuchaj mój plan", "stress-test pomysłu", "doprecyzuj scope", "konfrontacja z domeną".'
-disable-model-invocation: true
+description: 'Przepytuje właściciela z planu, po jednym pytaniu i z rekomendacją, aż zostaną rozstrzygnięte wszystkie ważne decyzje. Na bieżąco zapisuje pojęcia w CONTEXT.md i decyzje w ADR-ach. Użyj przed /to-prd albo gdy pomysł jest mglisty i trzeba go sprawdzić.'
 ---
 
-Przesłuchuj mnie bezlitośnie na temat każdego aspektu tego planu, aż osiągniemy wspólne zrozumienie. Przejdź przez każdą gałąź drzewa decyzyjnego, rozwiązując zależności między decyzjami pojedynczo. Dla każdego pytania podaj swoją rekomendowaną odpowiedź.
+# Grill
 
-Zadawaj pytania pojedynczo, czekając na feedback do każdego, zanim przejdziesz dalej.
+Przejdź z właścicielem przez decyzje, od których zależy plan, w kolejności ich zależności. Zadawaj **jedno pytanie naraz**, zawsze ze swoją rekomendacją, i czekaj na odpowiedź. Pytaj o skutek dla użytkownika i firmy, a nie o szczegóły techniczne, które rozstrzygniesz sam.
 
-Jeśli pytanie można rozstrzygnąć przez eksplorację kodu — eksploruj kod zamiast pytać.
+Zanim zapytasz, sprawdź, czy odpowiedź już nie padła: w kodzie, dokumentach projektu, wcześniejszych ustaleniach, transkrypcjach rozmów. Pytanie o coś zapisanego marnuje czas właściciela. Gdy jego słowa kłócą się z kodem, `CONTEXT.md` albo wcześniejszą decyzją, pokaż sprzeczność i zapytaj, co obowiązuje.
 
-## Świadomość domeny
+Niejasne granice sprawdzaj konkretnym scenariuszem. Rozmytym słowom proponuj jedno ustalone pojęcie.
 
-W trakcie eksploracji kodu szukaj też istniejącej dokumentacji.
+## Zapisy w trakcie
 
-### Struktura plików
+**`CONTEXT.md`**: gdy pojęcie zostanie ustalone, dopisz je od razu. Tylko język domeny, bez szczegółów implementacji. Format: [CONTEXT-FORMAT.md](./CONTEXT-FORMAT.md). Plik zakładasz przy pierwszym pojęciu. Jeśli w głównym folderze jest `CONTEXT-MAP.md`, repo ma kilka kontekstów i mapa wskazuje, gdzie leżą.
 
-Większość repozytoriów ma jeden kontekst:
+**ADR** proponuj tylko, gdy decyzja jest naraz:
 
-```
-/
-├── CONTEXT.md
-├── doc/
-│   └── decisions/
-│       ├── 0001-event-sourced-orders.md
-│       └── 0002-postgres-for-write-model.md
-└── src/
-```
+1. trudna do cofnięcia,
+2. zaskakująca dla kogoś, kto nie zna powodów,
+3. wynikiem wyboru między realnymi możliwościami.
 
-Katalog decyzji: **najpierw sprawdź istniejącą konwencję repo** (`doc/decisions/`, `docs/adr/` lub wskazanie w CLAUDE.md) i trzymaj się jej; w świeżym repo domyślnie `doc/decisions/` (konwencja tej metodologii). Nigdy nie twórz drugiego katalogu decyzji obok istniejącego.
+Format: [ADR-FORMAT.md](./ADR-FORMAT.md). Folder to ten, którego repo już używa (`doc/decisions/`, `docs/adr/` lub wskazany w instrukcjach projektu), a w nowym repo `doc/decisions/`. Nie zakładaj drugiego obok istniejącego.
 
-Jeśli w roocie istnieje `CONTEXT-MAP.md`, repo ma wiele kontekstów. Mapa wskazuje, gdzie każdy z nich się znajduje:
+## Koniec
 
-```
-/
-├── CONTEXT-MAP.md
-├── doc/
-│   └── decisions/                    ← decyzje obejmujące cały system
-├── src/
-│   ├── ordering/
-│   │   ├── CONTEXT.md
-│   │   └── doc/decisions/            ← decyzje specyficzne dla kontekstu
-│   └── billing/
-│       ├── CONTEXT.md
-│       └── doc/decisions/
-```
+Kończysz, gdy potrafisz opisać problem i rozwiązanie bez luk, a kolejne pytania nie zmieniłyby już planu. Podsumuj ustalenia w kilku zdaniach i podaj następny krok: `/to-prd` przy dużej inicjatywie albo zwykły plan gałęzi przy małej.
 
-Twórz pliki leniwie — dopiero kiedy masz coś do zapisania. Jeśli `CONTEXT.md` nie istnieje, utwórz go, kiedy pierwszy termin zostanie ustalony. Jeśli katalog decyzji nie istnieje, utwórz go, kiedy pojawi się pierwsza ADR.
-
-## W trakcie sesji
-
-### Konfrontuj ze słowniczkiem
-
-Kiedy użytkownik używa terminu, który koliduje z istniejącym językiem w `CONTEXT.md` — wskaż to natychmiast. „Twój słowniczek definiuje 'cancellation' jako X, ale ty masz na myśli Y — które obowiązuje?"
-
-### Doprecyzuj rozmyte słownictwo
-
-Kiedy użytkownik używa nieprecyzyjnych lub przeładowanych znaczeniowo terminów — zaproponuj precyzyjny termin kanoniczny. „Mówisz 'account' — masz na myśli Customera czy Usera? To są różne rzeczy."
-
-### Omawiaj konkretne scenariusze
-
-Kiedy dyskutujecie o relacjach domenowych, stress-testuj je konkretnymi scenariuszami. Wymyślaj scenariusze, które badają edge case'y i zmuszają użytkownika do precyzji w kwestii granic między koncepcjami.
-
-### Krzyżowo weryfikuj z kodem
-
-Kiedy użytkownik mówi, jak coś działa — sprawdź, czy kod się z tym zgadza. Jeśli znajdziesz sprzeczność, ujawnij ją: „Twój kod anuluje całe Ordery, ale właśnie powiedziałeś, że anulowanie częściowe jest możliwe — co jest prawdą?"
-
-### Aktualizuj `CONTEXT.md` na bieżąco
-
-Kiedy termin zostaje ustalony — zaktualizuj `CONTEXT.md` od razu. Nie batchuj tego na koniec, zapisuj na bieżąco. Format opisany w [CONTEXT-FORMAT.md](./CONTEXT-FORMAT.md).
-
-Nie wiąż `CONTEXT.md` ze szczegółami implementacyjnymi. Uwzględniaj tylko terminy znaczące dla domain expertów.
-
-### Proponuj ADR-y oszczędnie
-
-Proponuj utworzenie ADR-a tylko wtedy, gdy spełnione są wszystkie trzy warunki:
-
-1. **Trudna do cofnięcia** — koszt zmiany decyzji w przyszłości jest znaczący.
-2. **Zaskakująca bez kontekstu** — przyszły czytelnik zapyta „dlaczego to zrobili w ten sposób?".
-3. **Wynik realnego trade-offu** — istniały realne alternatywy i wybraliście jedną z konkretnych powodów.
-
-Jeśli któregokolwiek z trzech brakuje — pomiń ADR. Format opisany w [ADR-FORMAT.md](./ADR-FORMAT.md).
-
-## Sygnały, że grill jest done
-
-Grill kończy się, gdy zachodzi większość z poniższych — nie iteruj dalej „na wszelki wypadek":
-
-- Możesz zwięźle opisać problem i rozwiązanie bez dziur, na które nie macie odpowiedzi.
-- Padły przynajmniej 3+ pytania, które zmusiły użytkownika do doprecyzowania (jeśli wszystko było jasne od razu — plan był już dojrzały albo pytasz za płytko).
-- Twoja początkowa hipoteza rozwiązania została przynajmniej raz zmodyfikowana przez odpowiedzi użytkownika.
-- W `CONTEXT.md` przybyło typowo 2-5 terminów (0 nowych terminów przy large initiative = podejrzane).
-
-Gdy sygnały zachodzą — powiedz to wprost: „Mamy wspólne zrozumienie. Następny krok: `/to-prd`." Przeciąganie sesji poza ten punkt produkuje pytania coraz niższej wartości.
+$ARGUMENTS

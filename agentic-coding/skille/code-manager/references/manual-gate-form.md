@@ -1,10 +1,16 @@
-# Formularz bramki manualnej — jak raportować użytkownikowi poprawki
+# Formularz bramki manualnej — jak raportować właścicielowi poprawki
 
 Reguła powstała 2026-08-22, po realnej stracie danych: bramka S0-S2 (24 scenariusze) została
-wystawiona jako **artefakt online** z zapisem stanu „w stronie". użytkownik odhaczył wszystko
+wystawiona jako **artefakt online** z zapisem stanu „w stronie". Właściciel odhaczył wszystko
 i wpisał uwagi. Serwerowa kopia artefaktu miała **zero zaznaczeń i puste pola uwag** —
 zaznaczenia zostały w jego przeglądarce i nie dotarły do Managera. Odzyskane zostały tylko
-te uwagi, które użytkownik ręcznie wkleił do czatu. **Werdykty pass/fail przepadły.**
+te uwagi, które właściciel ręcznie wkleił do czatu. **Werdykty pass/fail przepadły.**
+
+## Co wchodzi do bramki
+
+Jedna krótka bramka na końcu pracy. Wchodzą tylko scenariusze nowe albo zmienione, których
+agent nie mógł sprawdzić sam. Nie wracaj do rzeczy odebranych wcześniej. To, co agent sprawdził,
+podaj w bloku wstępu jako informację, bez werdyktu do zaznaczenia.
 
 ## Twarda reguła
 
@@ -14,12 +20,12 @@ te uwagi, które użytkownik ręcznie wkleił do czatu. **Werdykty pass/fail prz
 ~/Desktop/bramka-<slug>-<YYYY-MM-DD>.html
 ```
 
-Po zapisaniu **powiedz użytkownikowi ścieżkę**. Nic więcej nie musi robić w trakcie — zaznaczenia
+Po zapisaniu **powiedz właścicielowi ścieżkę**. Nic więcej nie musi robić w trakcie — zaznaczenia
 zapisują się same. Na końcu klika „Zbierz wynik", co pokazuje gotowy Markdown i pozwala go
 zapisać jako plik `.md` albo skopiować do czatu.
 
 Artefakt online jest OK **wyłącznie** dla dokumentów tylko-do-czytania (raport po fakcie,
-podsumowanie, notatka strategiczna). W momencie, w którym strona ma **zbierać** od użytkownika
+podsumowanie, notatka strategiczna). W momencie, w którym strona ma **zbierać** od właściciela
 decyzje — plik lokalny, koniec dyskusji.
 
 ## Szablon
@@ -40,7 +46,7 @@ W v2 każda karta była pisana ręcznie i wymagała zgodności trójki `data-id`
 nie zawierał scenariusza. W v3 identyfikator jest jeden: pole `id` w danych. Ta klasa błędu
 przestała istnieć, nie została „ograniczona".
 
-Wygląd wzięty z przeglądu copy ankiety v3 (3 września) — użytkownik wskazał go jako najczytelniejszy
+Wygląd wzięty z przeglądu copy ankiety v3 (3 września) — właściciel wskazał go jako najczytelniejszy
 dokument, jaki dostał: lewa szyna z krokami i licznikiem per grupa, karty z wyraźnym „działa jeśli /
 nie działa jeśli", pasek postępu na dole, wynik zbierany w oknie modalnym.
 
@@ -49,7 +55,7 @@ nie działa jeśli", pasek postępu na dole, wynik zbierany w oknie modalnym.
 | pole     | wymagane | co to jest                                                                    |
 | -------- | -------- | ----------------------------------------------------------------------------- |
 | `id`     | tak      | krótki, unikalny w całej bramce (`S1`). Trafia do wyniku.                      |
-| `title`  | tak      | w języku użytkownika, nie w żargonie.                                               |
+| `title`  | tak      | w języku właściciela, nie w żargonie.                                               |
 | `tag`    | nie      | jedna linia kontekstu pod tytułem.                                             |
 | `note`   | nie      | co jest już przygotowane, skąd startujesz.                                     |
 | `prompt` | nie      | string albo tablica stringów. Każdy dostaje własny przycisk „Kopiuj".          |
@@ -65,7 +71,7 @@ W tekstach działa `` `kod` ``, `**pogrubienie**` i `*kursywa*`.
 Nienegocjowalne. Każdy punkt ma za sobą realną stratę albo realny fałszywy alarm.
 
 1. **Zapis stanu przy każdym kliknięciu i każdej literze.** Bez debounce'u i bez przycisku
-   „zapisz stan". użytkownik zamyka kartę bez ostrzeżenia; każde okno opóźnienia to okno na stratę.
+   „zapisz stan". Właściciel zamyka kartę bez ostrzeżenia; każde okno opóźnienia to okno na stratę.
 2. **Ciche przywrócenie przy otwarciu.** Żadnego bannera „znaleziono wersję roboczą, przywrócić?" —
    plik po prostu otwiera się w stanie, w którym został zostawiony.
 3. **`GATE.key` unikalny per bramka.** Dwie bramki z tym samym kluczem `localStorage` nadpisują
@@ -80,11 +86,11 @@ Nienegocjowalne. Każdy punkt ma za sobą realną stratę albo realny fałszywy 
 6. **Wynik to MARKDOWN, nie HTML.** Podsumowanie liczbowe, werdykt i uwaga per scenariusz.
    To jest kanał odczytu dla Ciebie — czytasz go wprost, bez parsera. Awaria jest pisana
    wielkimi literami (`**NIE DZIAŁA**`), żeby nie dało się jej przeoczyć przy skanowaniu.
-7. **Zapis pliku i kopiowanie obok siebie** w oknie wyniku. użytkownik czasem wkleja do czatu zamiast
+7. **Zapis pliku i kopiowanie obok siebie** w oknie wyniku. Właściciel czasem wkleja do czatu zamiast
    wrzucać plik. Kopiowanie ma fallback na `document.execCommand`, bo `navigator.clipboard`
    w stronie otwartej z `file://` bywa zablokowane.
 8. **Przycisk „Kopiuj" przy każdym promptcie.** Prompt gotowy do wklejenia agentowi, z pełnymi
-   ścieżkami. użytkownik nie ma nic dopisywać ani sklejać z dwóch miejsc.
+   ścieżkami. Właściciel nie ma nic dopisywać ani sklejać z dwóch miejsc.
 9. **Lewa szyna z licznikiem per grupa, pasek postępu i „Pierwszy niewypełniony".** Przy 20+
    scenariuszach powrót po przerwie bez tego przycisku to przewijanie na oko. Grupa z awarią
    ma licznik na czerwono — widać ją bez wchodzenia.
@@ -94,7 +100,7 @@ Nienegocjowalne. Każdy punkt ma za sobą realną stratę albo realny fałszywy 
 11. **Karta końcowa „Na koniec"** z jednym konkretnym pytaniem produktowym. Wyłączona z licznika
     i z podsumowania, ląduje w wyniku jako osobna sekcja.
 12. **„Reszta tutaj działa"** wypełnia **tylko puste** werdykty. Nigdy nie nadpisuje tego,
-    co użytkownik już zaznaczył.
+    co właściciel już zaznaczył.
 
 ## Jak czytać wynik
 
@@ -121,41 +127,30 @@ Struktura jest stała:
 ```
 
 **„Bez werdyktu" czytaj jak `fail` do wyjaśnienia, nie jak `pass`.** Puste znaczy, że nie wiesz —
-albo użytkownik nie doszedł, albo scenariusz nie dał się rozstrzygnąć. Jedno i drugie wymaga pytania.
+albo właściciel nie doszedł, albo scenariusz nie dał się rozstrzygnąć. Jedno i drugie wymaga pytania.
 
-## Uwagi użytkownika to nie „komentarz do werdyktu"
+## Uwagi właściciela to nie „komentarz do werdyktu"
 
 Trzy z czterech uwag z bramki S0-S2 nie były raportami defektu — były **zmianami zakresu**
-(„te ustawienia powinny być gdzie indziej", „wzoruj się na innej aplikacji", „usuwamy ten model").
+(„te ustawienia powinny być gdzie indziej", „wzoruj się na innym programie", „usuwamy ten model").
 Scenariusz mógł być technicznie `działa` i jednocześnie nieść uwagę, która przewraca projekt UI.
 Dlatego uwaga ma w v3 własny przełącznik, a podsumowanie liczy `działa (w tym N z uwagą)`.
 
 Konsekwencja dla Ciebie: **po każdej bramce przejedź uwagi osobno od werdyktów.** Dla każdej
 uwagi ustal, czy to (a) defekt do fixu w tym slice, (b) zmiana zakresu → nowy task/slice,
-(c) rzecz już zapisana w PRD (wtedy powiedz gdzie — użytkownik nie musi tego pamiętać). Nie
+(c) rzecz już zapisana w PRD (wtedy powiedz gdzie — właściciel nie musi tego pamiętać). Nie
 wrzucaj uwag hurtem do backlogu bez tej klasyfikacji.
 
-## Czego dev build NIE potrafi — sprawdź przed napisaniem scenariusza
+## Czego środowisko bramki nie potrafi
 
-Scenariusz, którego środowisko bramki nie umie odtworzyć, wraca jako „bez werdyktu"
-i zjada czas użytkownika bez żadnego sygnału. Utrzymuj tu listę znanych ograniczeń środowiska
-testowego swojego projektu, np.:
-
-- integracje, które nie startują w buildzie deweloperskim (np. przez inne ścieżki zasobów
-  niż w buildzie produkcyjnym) — scenariusz wymagający takiej integracji opieraj na narzędziu
-  lokalnym albo odłóż do buildu produkcyjnego;
-- narzędzia deweloperskie (konsola, inspektor) dostępne tylko pod dodatkową flagą — odpal tę
-  wersję, zanim wystawisz bramkę, jeśli scenariusz każe coś odczytać z konsoli;
-- ograniczenie do jednej instancji serwera deweloperskiego naraz (stały port) — dwie gałęzie
-  do przetestowania to dwa przebiegi sekwencyjnie, nie równolegle;
-- przeładowanie frontu to nie restart aplikacji — scenariusz o odzyskiwaniu po restarcie
-  wymaga pełnego zamknięcia i ponownego otwarcia;
-- build deweloperski, który koliduje z zainstalowaną wersją produkcyjną (globalne skróty,
-  procesy w tle) — uprzedź użytkownika albo ubij dev, gdy bramka się skończy.
+Sprawdź to przed napisaniem scenariusza. Scenariusz, którego środowisko nie umie odtworzyć,
+wraca jako „bez werdyktu" i zjada czas właściciela bez żadnego sygnału. Znane ograniczenia
+wpisz do trzeciego bloku ekranu „Zanim zaczniesz". Aplikacje Tauri:
+[bramka-tauri-dev.md](bramka-tauri-dev.md).
 
 ## Czego nie robić
 
-- Nie proś użytkownika o przepisywanie wyników do czatu. Formularz istnieje właśnie po to.
+- Nie proś właściciela o przepisywanie wyników do czatu. Formularz istnieje właśnie po to.
 - Nie zakładaj, że skoro pole „uwagi" jest puste, to scenariusz przeszedł. Puste = nie wiesz.
 - Nie wystawiaj bramki, dopóki nie przejrzysz scenariuszy pod kątem **fałszywego alarmu**
   (za ciasny próg, wartość czytana tam, gdzie z definicji jest zero, notka „nie zgłaszaj"

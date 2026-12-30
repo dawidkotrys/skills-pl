@@ -715,7 +715,7 @@ var GATE = {
   // ZMIEŃ — nazwa pliku .md, który wypada po kliknięciu „Zapisz plik".
   plik: 'bramka-SLUG-wynik.md',
 
-  eyebrow: 'NAZWA PROJEKTU · STYCZEŃ 2026',
+  eyebrow: 'NAZWA PROJEKTU · MIESIĄC ROK',
   tytul: 'Bramka manualna — TYTUŁ',
   lead: 'Jedno-dwa zdania: co ta bramka rozstrzyga i dlaczego jest teraz. Idziesz krok po kroku, na końcu klikasz „Zbierz wynik" i wrzucasz mi plik.',
 
@@ -752,11 +752,11 @@ var GATE = {
 /* Grupa = jeden ekran w lewej szynie. Karta = jeden scenariusz z jednym werdyktem.
    Pola karty:
      id      wymagane, krótkie, unikalne w całej bramce (S1, S2…). Trafia do wyniku.
-     title   wymagane, w języku użytkownika, nie w żargonie.
+     title   wymagane, w języku właściciela, nie w żargonie.
      tag     opcjonalne, jedna linia kontekstu pod tytułem.
      note    opcjonalne, co jest już przygotowane / skąd startujesz.
      prompt  opcjonalne, string albo tablica stringów. Każdy dostaje własny „Kopiuj".
-             Pełne ścieżki — użytkownik nie ma nic dopisywać ani sklejać z dwóch miejsc.
+             Pełne ścieżki — właściciel nie ma nic dopisywać ani sklejać z dwóch miejsc.
      steps   opcjonalne, tablica kroków do wyklikania ręcznie w aplikacji.
      ok      wymagane, obserwowalny skutek. Musi ROZRÓŻNIAĆ: na złym kodzie ma być czerwony.
      fail    wymagane, konkretny objaw awarii, nie „coś poszło źle".
@@ -771,7 +771,7 @@ var GROUPS = [
     items: [
       {
         id: 'S1',
-        title: 'Tytuł scenariusza w języku użytkownika, nie w żargonie',
+        title: 'Tytuł scenariusza w języku właściciela, nie w żargonie',
         tag: 'jedna linia kontekstu, jeśli tytuł nie wystarcza',
         note: 'Co jest już przygotowane, skąd startujesz. Usuń, jeśli zbędne.',
         prompt: 'Gotowy prompt do wklejenia agentowi, z pełnymi ścieżkami.',
