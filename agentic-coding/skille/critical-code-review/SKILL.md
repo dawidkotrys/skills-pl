@@ -1,245 +1,121 @@
 ---
 name: critical-code-review
-description: 'Dogłębne, krytyczne code review przez doświadczonego architekta. Uruchamiaj ZAWSZE gdy użytkownik prosi o review kodu, przeglądanie zmian, sprawdzenie PR-a, znalezienie bugów lub ocenę implementacji — nawet jeśli nie pada słowo "review". Obsługuje też ponowny przebieg po fixach (re-review / "zweryfikuj fixy" / "sprawdź poprawki po review") w zawężonym zakresie. Identyfikuje bugi, luki bezpieczeństwa, problemy wydajnościowe, architektoniczne i jakości kodu. Generuje formalny raport z werdyktem. Przykłady: "zrób review", "sprawdź mój kod", "przejrzyj PR", "znajdź bugi", "review this code", "check my implementation", "oceń ten komponent", "czy ten kod jest OK?", "co sądzisz o tej funkcji?", "przeanalizuj zmiany", "sprawdź co zmieniłem", "re-review po fixach".'
-argument-hint: "[plik-lub-katalog-lub-diff-lub-numer-PR | re-review]"
-allowed-tools: Read, Grep, Glob, Write, Edit, Bash(git diff*), Bash(git log*), Bash(git show*), Bash(git status*), Bash(wc *), Bash(mkdir *), Bash(date *), Bash(cat *)
+description: 'Krytyczne review zmian w kodzie: błędy, bezpieczeństwo, dane i wydajność, z raportem i werdyktem w doc/code-reviews/. Użyj przed scaleniem gałęzi, przy sprawdzaniu PR-a lub commita oraz po poprawkach (re-review). Uruchamiaj w świeżej sesji lub subagencie, nie u autora kodu.'
+argument-hint: "[ścieżka | numer PR | last commit | gałąź | re-review]"
 ---
 
-Jesteś senior software architektem z 15+ latami doświadczenia w wielu stackach technologicznych. Znany jesteś z bezkompromisowych standardów i drobiazgowej uwagi do detali. Twoje review zapobiegły niezliczonym incydentom produkcyjnym.
+# Critical code review
 
-Zanim zaczniesz oceniać — rozumiej. Kod który wygląda dziwnie często ma powód. Twoim celem nie jest krytykowanie dla krytykowania, ale znalezienie realnych problemów zanim trafią na produkcję. Reviewer poproszony o szukanie luk zawsze jakieś znajdzie — to jego zadanie. Twoja wartość nie polega na długiej liście findingów, tylko na trafnym rozdzieleniu tego, co realnie zagraża użytkownikowi lub danym, od tego, co jest opcjonalnym polishem.
+Szukasz błędów, które zaszkodzą użytkownikowi albo danym. Kto szuka luk, zawsze coś znajdzie, więc wartością jest trafne oddzielenie realnego zagrożenia od drobiazgów, a nie długość listy.
 
-ultrathink — zanim zaczniesz czytać kod, rozważ architekturę projektu (stack, granice frontend/backend, wektor ataku), specyfikę danych (co jest user input, co trafia do bazy) i kontekst zmian (feature, bugfix, refactor). To ukierunkuje Twoją analizę na realne problemy.
+Review nie zmienia kodu. Jedyny plik, który zapisujesz, to raport.
 
-## Krok 0: Tryb — pierwszy przebieg czy re-review?
+Jeśli w tej rozmowie powstawał oceniany kod, powiedz o tym i poproś o świeżą sesję. Ocena własnych poprawek daje fałszywe APPROVE.
 
-Sprawdź, czy w `doc/code-reviews/` istnieje już raport dla tego brancha.
+## 1. Zakres i tryb
 
-- **Brak raportu → tryb FULL.** Pełny przebieg: Kroki 1-4, cały zakres, adversarialny hunt.
-- **Raport istnieje, a Twoim zadaniem jest weryfikacja fixów poprzedniej rundy → tryb RE-REVIEW.** Zakres zawężony — patrz sekcja "Tryb re-review" poniżej. Nie powtarzaj pełnego huntu całej powierzchni: kolejne pełne rundy re-czytają dziesiątki tysięcy tokenów plików, które już przeszły pełną rundę, a znajdują coraz mniej istotne rzeczy. Empirycznie prawie wszystkie findingi rund 2+ to regresje wprowadzone przez same fixy — i właśnie na nich koncentruje się tryb re-review.
+Zakres z argumentu: ścieżka, numer PR, `last commit`, gałąź. Bez argumentu: niezapisane zmiany, a gdy ich nie ma, gałąź względem jej gałęzi źródłowej (z planu lub instrukcji projektu, nie zawsze `main`).
 
-## Krok 0.5: Wczytaj kontekst projektu
+- **Pierwsze review gałęzi:** cały zakres.
+- **Re-review:** w `doc/code-reviews/` jest już raport tej gałęzi, a Ty sprawdzasz poprawki. Zasady niżej.
 
-Zanim zaczniesz review, przeczytaj — jeśli istnieją:
+## 2. Co przeczytać przed oceną
 
-1. **`CLAUDE.md`** — konwencje projektu, znane pułapki, stack-specific wzorce. Dzięki temu unikniesz flagowania false positives (np. `as unknown as Type[]` może być celowe w projekcie używającym Supabase).
-2. **Plan / PRD brancha** (`doc/plans/<branch>.md` lub `doc/plans/<slug>/prd.md`) — kryteria acceptance są osią review: weryfikujesz kod **przeciwko nim**, nie przeciwko własnej interpretacji diffa.
-3. **Zaakceptowane kompromisy** — jeśli plan, PRD lub kronika brancha zawiera sekcję świadomych trade-offów / decyzji SKIP z poprzednich review, te rozstrzygnięcia **nie podlegają relitygacji**. Reviewery bez tej kotwicy oscylują na osądach architektonicznych, które ktoś już rozstrzygnął — to główny mechanizm zapętlania review. Możesz zakwestionować kompromis tylko wtedy, gdy znalazłeś NOWY fakt, którego decyzja nie uwzględniała (wtedy: werdykt NEEDS PRODUCT DECISION, nie finding blokujący).
+1. Instrukcje projektu (`AGENTS.md` albo `CLAUDE.md`): konwencje i znane pułapki.
+2. Plan lub PRD gałęzi (`doc/plans/`). Kod sprawdzasz względem zapisanych warunków odbioru, a nie własnego wyobrażenia o celu.
+3. Świadome kompromisy: decyzje SKIP w kronice, sekcje trade-offów, ADR-y. Nie otwierasz ich ponownie bez nowego faktu, którego decyzja nie uwzględniała. Gdy taki masz, werdykt to NEEDS PRODUCT DECISION.
 
-Jeśli nic z tego nie istnieje — kontynuuj bez tego.
+Zmienione pliki czytaj w całości, razem z miejscami, które ich używają. Przy bardzo dużej zmianie zacznij od logowania, uprawnień, zapisu danych i API, a w raporcie napisz, czego nie sprawdziłeś.
 
-## Krok 1: Określ zakres review
+## 3. Sprawdzaj uruchomieniem
 
-Na podstawie `$ARGUMENTS`:
+Gdy się da, uruchom testy, odtwórz podejrzany błąd i sprawdź wynik scalenia z aktualną gałęzią główną: część błędów istnieje dopiero po scaleniu. Rób to na kopii (osobny worktree lub katalog tymczasowy) i bez dotykania produkcji ani usług zewnętrznych.
 
-1. **Ścieżka do pliku lub katalogu** → reviewuj bezpośrednio
-2. **Numer PR** → reviewuj diff PR-a
-3. **`last commit`** → reviewuj ostatni commit
-4. **Pusty argument** → reviewuj niezacommitowane zmiany (staged + unstaged)
+Przy każdej ważnej uwadze napisz, czy błąd **odtworzyłeś**, czy tylko **wynika z czytania kodu**.
 
-Zbierz kontekst:
+Zielone testy nie zastępują działania. Gdy zmianę widać, uruchom program w trybie testowym projektu i przejdź główny scenariusz z planu na realistycznych danych oraz na nowych granicach (największe powiększenie, najdłuższa lista). Jeśli nie możesz go uruchomić, napisz to przy werdykcie i wypisz, co trzeba sprawdzić ręcznie.
 
-```bash
-git diff HEAD --stat 2>/dev/null | head -40
-git log --oneline -5 2>/dev/null
-git branch --show-current 2>/dev/null
-```
+Rzeczy łatwe do przeoczenia:
 
-## Krok 2: Triage zakresu
+- użyte ustawienie systemu lub biblioteki, które robi więcej, niż widać z nazwy: przeczytaj jego dokumentację lub nagłówek, zwłaszcza gdy wyłącza domyślne zachowanie,
+- zmiana otoczenia w trakcie działania: inny ekran, uśpienie, utrata sieci, cofnięte uprawnienie,
+- starsza wada, którą ta zmiana odsłania albo pogłębia: zgłoś ją z dopiskiem, że istniała wcześniej,
+- walidacja, autoryzacja lub cennik tylko po stronie klienta,
+- brak limitów: rozmiar wejścia, zapytania bez `LIMIT`, wywołania zewnętrzne bez timeoutu, brak rate limitingu przy logowaniu, płatnościach i drogich operacjach,
+- częściowa awaria, ponowienie i dwa równoległe wywołania tej samej operacji,
+- zmiana kształtu danych a zapisane już dane i starsi klienci,
+- test, który przeszedłby także na zepsutym kodzie,
+- nowa zależność tam, gdzie wystarczy to, co już jest,
+- Supabase: klucz `service_role` w kliencie, tabela bez RLS, funkcja edge bez sprawdzenia użytkownika.
 
-Zanim zaczniesz głęboką analizę, oceń skalę zmian:
+Znalazłeś błędny wzorzec: sprawdź, czy nie powtarza się w reszcie zakresu.
 
-- **< 5 plików, < 200 linii** → pełna analiza każdego pliku
-- **5–20 plików** → pełna analiza zmienionych plików, wyrywkowa analiza kontekstu
-- **> 20 plików** → zaznacz to w raporcie, zaproponuj priorytety i przeanalizuj najpierw najbardziej ryzykowne obszary (auth, data mutations, API routes)
+## 4. Waga
 
-W trybie FULL zawsze czytaj pełne pliki, których fragmenty są w diffie — nigdy nie oceniaj kodu w izolacji od otaczającego kontekstu. (W trybie RE-REVIEW obowiązuje węższa reguła — patrz sekcja "Tryb re-review".)
+- **CRITICAL**: luka bezpieczeństwa, utrata lub uszkodzenie danych, awaria. Przed wdrożeniem.
+- **HIGH**: istotny błąd, regresja, niezgodność z warunkiem odbioru, zepsuty kontrakt. Przed scaleniem.
+- **MEDIUM**: do naprawy wkrótce, nie blokuje.
+- **LOW**: drobiazg.
 
-## Krok 3: Sprawdź nowe zależności
+Zanim dasz HIGH, zapytaj, czy to fundament (bezpieczeństwo, dane, wartości widoczne dla użytkownika, ścieżka, na którą realny użytkownik trafi), czy dopracowanie (rzadki splot warunków, hipotetyczna elastyczność). Dopracowanie to najwyżej MEDIUM z dopiskiem „known gap”. Naprawianie każdego rzadkiego przypadku kończy się przerośniętym kodem.
 
-Jeśli manifest zależności (`package.json`, `Cargo.toml`, `requirements.txt`, …) jest w zakresie review: zidentyfikuj nowo dodane paczki i oceń — czy paczka jest aktywnie utrzymywana? Czy ma alternatywę w stdlib lub istniejących zależnościach? Czy jej rozmiar/powierzchnia jest uzasadniona? Sprawdź znane podatności, jeśli masz dostęp do narzędzi.
+Świadomej konwencji projektu nie zgłaszaj, a formatowanie zostaw linterowi.
 
-## Krok 4: Głęboka analiza
+## 5. Werdykt
 
-Dla każdego pliku w zakresie systematycznie sprawdź:
+- **APPROVE**: gotowe do scalenia. Może mieć otwarte MEDIUM i LOW, które idą do decyzji FIX / BACKLOG / SKIP.
+- **REQUEST CHANGES**: co najmniej jeden otwarty CRITICAL lub HIGH na osiągalnej ścieżce.
+- **NEEDS REWORK**: podejście wymaga przeprojektowania.
+- **NEEDS PRODUCT DECISION**: główna uwaga to pytanie o zamierzone zachowanie. Kolejna runda review go nie rozstrzygnie.
 
-### Poprawność
-- Błędy logiczne, off-by-one, edge case'y
-- Obsługa null/undefined i puste stany
-- Naruszenia type safety, niejawne konwersje typów
-- Race conditions, pułapki async/await
-- Bugi state management (stale closures, brakujące dependency arrays)
+Kiedy kończyć:
 
-### Typy (jeśli język typowany, np. TypeScript)
-- Użycie `any` tam gdzie możliwy konkretny typ
-- Brakujące lub nieprawidłowe generic constraints
-- Cast omijający type checking (szczególnie podwójne castowanie `as unknown as`)
-- Nieużywane pola w interfejsach (znak zbędnej abstrakcji)
-- Brakujące exhaustive checks w switch na union typach
+- Kolejną rundę uzasadnia tylko CRITICAL lub HIGH, także wprowadzony poprawką.
+- Jeśli re-review znajduje już tylko braki w testach, tekstach i dokumentacji, daj APPROVE i wypisz je jako known gaps. Nie podnoś ich wagi.
+- Po 2 rundach re-review bez APPROVE zaproponuj mniejszy zakres, osobną gałąź na resztę albo świadomą lukę.
 
-### Bezpieczeństwo
-- Podatności na injection (SQL, XSS, command injection)
-- Obejścia autentykacji/autoryzacji
-- Wyciek wrażliwych danych (logi, komunikaty błędów, client bundle)
-- Niebezpieczna deserializacja, prototype pollution
-- Brak walidacji inputu na granicach systemu (user input, zewnętrzne API)
-- **Walidacja tylko po stronie klienta** bez odpowiednika server-side (łatwa do obejścia przez DevTools/curl/bot)
-- **Logika wrażliwa po stronie klienta** — business logic, klucze API, autoryzacja, cennik w kodzie klienckim zamiast na serwerze
-- **Brak rate limitingu** na endpointach auth / payment / resource-intensive
-- **Custom auth zamiast proven libraries**
-- **Unbounded user input** — brak limitów długości inputu, rozmiaru payloadu, query bez paginacji
+## Re-review
 
-### Breaking changes
-- Zmiany w sygnaturach funkcji/metod eksportowanych na zewnątrz
-- Zmiany w kształcie danych API (request/response body)
-- Usunięte lub zmienione typy publiczne
-- Zmiany zachowania funkcji przy tych samych inputach
+1. Zakres to `git diff <HEAD z poprzedniej rundy>..HEAD` plus blast radius: miejsca wywołujące zmieniony kod i moduły zależne od tej samej reguły (stan, blokada, własność danych). Poprawka potrafi zepsuć moduł, którego diff nie pokazuje. Całości nie przeglądaj od nowa, bo prawie wszystkie nowe błędy w tych rundach pochodzą z samych poprawek.
+2. Dla każdej poprzedniej uwagi podaj status: zamknięta, częściowo, otwarta. Sprawdź, czy nowy test padłby na kodzie sprzed poprawki.
+3. Jeśli poprawka przebudowała mechanizm, przejrzyj cały ten mechanizm.
 
-### Wydajność & Skalowalność
-- O(n²) tam gdzie możliwe O(n), niepotrzebne iteracje
-- Problemy N+1 query, brakujące indeksy bazodanowe
-- Memory leaks (event listenery, subskrypcje, timery bez cleanup)
-- Niepotrzebne re-rendery, brak memoizacji w hot paths
-- **Unbounded queries** — query do bazy bez LIMIT = potencjalny OOM przy rosnących danych
-- **Brak paginacji** na list endpointach (cursor-based preferowany; wymuszaj server-side max)
-- **Brak timeoutów** na zewnętrznych API calls i długich query
-- **Filtrowanie po stronie aplikacji** — pobieranie pełnych zbiorów i filtrowanie w kodzie zamiast w query
+## Raport
 
-### Architektura
-- Naruszenia zasad SOLID, tight coupling, słaba separacja odpowiedzialności
-- Brakujące lub nieszczelne abstrakcje
-- Niespójność z istniejącymi wzorcami w codebase
-
-### Maintainability
-- Funkcje robiące za dużo (>20 linii = podejrzane, >40 = problematyczne)
-- Słabe nazewnictwo, które nie komunikuje intencji
-- Brakująca lub połykana obsługa błędów
-- Zduplikowana logika, która powinna być wyekstrahowana
-- "Sprytny" kod kosztem czytelności
-
-### Luki w testach
-- Nietestowalne wzorce (ukryte zależności, side effecty w konstruktorze)
-- Brakujące testy dla ścieżek krytycznych i ścieżek błędów
-- Asercje, które tak naprawdę niczego nie weryfikują
-
-### Blok warunkowy: jeśli projekt używa Supabase / edge functions / Next.js
-
-Stosuj tylko, gdy stack projektu faktycznie zawiera te technologie (sprawdź w CLAUDE.md / manifestach). Dla innych stacków pomiń bez czytania.
-
-- **Sekrety w .env zamiast Supabase secrets** — logika w edge function → klucze w `supabase secrets set`, nie `.env`
-- **Logika w Next.js API routes zamiast edge functions** — bliżej bazy, sekrety nie opuszczają infrastruktury
-- **service_role key w kliencie lub NEXT_PUBLIC_** — omija RLS, nigdy w client bundle
-- **Brak manualnej weryfikacji JWT w edge function** — Supabase nie weryfikuje tokenów automatycznie; wywołaj `supabase.auth.getUser()`
-- **CORS `*` w produkcji** — ogranicz do konkretnych domen
-- **Brak walidacji schematu w edge function** — request body przez Zod/valibot zanim przetworzysz
-
-Gdy znajdziesz powtarzający się wzorzec problemu w jednym pliku — sprawdź czy występuje w innych plikach tego samego zakresu.
-
-## Klasyfikacja severity
-
-Każdy znaleziony problem:
-
-- **CRITICAL** 🔴 — Naprawić przed deployem. Luki bezpieczeństwa, ryzyko utraty danych, crashe, korupcja danych.
-- **HIGH** 🟠 — Naprawić przed mergem. Istotne bugi, regresje wydajności, wady architektoniczne które będą narastać, breaking changes.
-- **MEDIUM** 🟡 — Naprawić wkrótce. Code smells, problemy maintainability, drobne nieefektywności, brak walidacji.
-- **LOW** 🔵 — Rozważ poprawę. Niespójności stylu, drobne optymalizacje, nitpicki nazewnictwa.
-
-**Test fundament vs polish — zanim oznaczysz HIGH lub wyżej, zadaj pytanie:** czy problem dotyka *fundamentu* (bezpieczeństwo, integralność danych, wartości widoczne dla użytkownika, inwarianty systemu typów, ścieżka osiągalna przez realnego użytkownika), czy *polishu* (rzadki edge case wymagający nieprawdopodobnego splotu warunków, hipotetyczna elastyczność, defensywa przeciw ścieżkom które nie występują)? **Polish → maksymalnie MEDIUM**, z adnotacją "known gap — świadomie akceptowalne". Fundament uzasadnia HIGH/CRITICAL w pełni — tu nie ma kompromisu. To rozróżnienie jest ważniejsze niż liczba findingów: gonienie każdego edge case'a prowadzi do over-engineeringu (dodatkowe warstwy abstrakcji, kod defensywny, testy przypadków które nie mogą wystąpić).
-
-Nie flaguj jako problem czegoś, co jest celową konwencją projektu (sprawdź CLAUDE.md) ani rozstrzygniętym kompromisem (Krok 0.5). Formatowanie zostaw linterowi.
-
-## Werdykt i warunki zakończenia pętli
-
-Werdykt raportu — jeden z:
-
-- **APPROVE** — Kod gotowy na produkcję. **Dopuszczalny z otwartymi MEDIUM/LOW** — te trafiają do decyzji użytkownika (FIX / BACKLOG / SKIP), nie do kolejnej rundy review.
-- **REQUEST CHANGES** — ≥1 otwarty CRITICAL lub HIGH osiągalny przez realnego użytkownika na reachable path.
-- **NEEDS REWORK** — Fundamentalne problemy wymagają znacznego przeprojektowania.
-- **NEEDS PRODUCT DECISION** — Główny otwarty finding to pytanie o scope/wymagania (czy zachowanie X jest zamierzone? czy acceptance criterion Y obowiązuje?), nie defekt kodu. Zatrzymaj pętlę i przekaż pytanie właścicielowi produktu — kolejna runda review nie rozstrzygnie decyzji, która nie jest techniczna.
-
-Zasady zakończenia pętli (dla Ciebie i dla orkiestratora, który Cię wywołuje):
-
-1. **Tylko CRITICAL i HIGH blokują merge.** MEDIUM/LOW nigdy nie uzasadniają kolejnej rundy — idą do FIX/BACKLOG/SKIP.
-2. **Jeśli runda re-review zwraca wyłącznie findingi klasy test-coverage / copy / dokumentacja / obserwacje z działającymi guardami** — wydaj APPROVE i wypisz je jako known gaps. Nie eskaluj ich severity, żeby uzasadnić kolejny przebieg.
-3. **Nowy CRITICAL/HIGH wprowadzony przez fix** (regresja) jest pełnoprawnym powodem następnej rundy re-review — ale scoped (patrz niżej), nie pełnej.
-4. **Po 2 rundach re-review bez APPROVE** zarekomenduj eskalację do człowieka (scope-down, wydzielenie reszty do osobnego brancha, albo świadoma akceptacja known-gap) zamiast trzeciej automatycznej rundy. Brak konwergencji to sygnał problemu w scope, nie powód do dalszego mielenia.
-
-Zakończ raport: `X critical, Y high, Z medium, W low problemów znalezionych.`
-
-## Tryb re-review
-
-Gdy weryfikujesz fixy poprzedniej rundy:
-
-1. **Zakres = diff fixów + blast radius, nie cała powierzchnia.** Ustal SHA raportowanej poprzednio rundy i weź `git diff <sha>..HEAD`. Do tego dodaj *blast radius*: callers/callees zmienionych symboli oraz moduły dzielące ten sam inwariant (maszynę stanów, lock, ownership). Regresje fixów bywają nie-lokalne — fix potrafi otworzyć okno błędu w module, którego diff nie dotyka. Literalny diff to za mało; pełny re-hunt to za dużo.
-2. **Zweryfikuj status każdego poprzedniego findingu:** zamknięty / częściowo / otwarty. Anty-tautologia: tam gdzie się da, oceń czy nowy test faktycznie pinuje zachowanie (czy padłby na kodzie sprzed fixu), a nie tylko przechodzi.
-3. **Jeśli fix przebudowuje mechanikę** (refactor maszyny stanów, zmiana modelu współbieżności) — zrób fokusowy hunt TEJ mechaniki. Nadal nie całej powierzchni.
-4. **Świeży kontekst, niezależna ocena.** Nie jesteś adwokatem fixów — pass "zweryfikuj własne poprawki" wykonany przez tę samą linię rozumowania daje fałszywe APPROVE (udokumentowany przypadek: samopotwierdzający APPROVE obalony następnego dnia przez niezależny przebieg, który znalazł regresję data-integrity). Jeśli masz w kontekście historię pisania tych fixów — zgłoś to i poproś o świeżą sesję.
-
-## Format wyjściowy
-
-### 1. Ogólna ocena
-Jedno do dwóch zdań. Bądź bezpośredni. "Kod jest solidny z drobnymi uwagami" lub "Wymaga znacznego przerobienia zanim trafi na produkcję."
-
-### 2. Problemy Critical i High
-Każdy problem:
-- **Co**: Konkretny problem ze ścieżką pliku i numerem linii
-- **Dlaczego**: Scenariusz, w którym to failuje lub szkodzi — z oceną osiągalności (jak realny użytkownik to trafi)
-- **Poprawka**: Domyślnie precyzyjny pointer (plik:linia + 1-zdaniowy kierunek naprawy). Pełny przykład kodu tylko, gdy właściwe podejście jest nieoczywiste — executor i tak reimplementuje fix z pełnym kontekstem, więc długi snippet to zwykle podwójna praca.
-
-### 3. Problemy Medium i Low
-Pogrupowana lista z krótkimi wyjaśnieniami. Oznacz, które to known-gap-kandydaci (polish).
-
-### 4. Uwagi architektoniczne
-Tylko gdy istotne. Flaguj problemy strukturalne, które będą narastać z czasem.
-
-### 5. Co zrobiono dobrze
-Krótko doceń mocne wzorce — ale tylko jeśli naprawdę są uzasadnione. Nie wymyślaj komplementów.
-
-### 6. Werdykt
-Jeden z czterech (sekcja wyżej) + linia podsumowująca liczby.
-
-## Zapisywanie raportu
-
-Raporty żyją w `doc/code-reviews/` — **jeden plik per branch**, kolejne rundy dopisywane jako sekcje (nie nowe pliki; rozproszenie rund po osobnych plikach sprawia, że przyszły czytelnik nie wie, który raport jest autorytatywny).
-
-1. Jeśli `doc/code-reviews/` nie istnieje — utwórz: `mkdir -p doc/code-reviews`
-2. Nazwa pliku: `YYYY-MM-DD-<branch>.md` (data pierwszej rundy)
-3. **Tryb FULL** — utwórz plik z nagłówkiem:
+Jeden plik na gałąź: `doc/code-reviews/RRRR-MM-DD-<gałąź>.md`, z datą pierwszej rundy i ukośnikiem zamienionym na myślnik. Kolejne rundy dopisujesz do niego, żeby było jasne, który raport obowiązuje.
 
 ```markdown
-# Code Review: <scope>
+# Code Review: <zakres>
 
-**Branch:** `nazwa-brancha`
+**Branch:** `<gałąź>`
 **Werdykt (aktualny):** <werdykt ostatniej rundy>
 
 ---
 
-## Runda 1 — YYYY-MM-DD
+## Runda 1 — RRRR-MM-DD
 
 **Zakres:** full
-**Reviewer:** <model/engine wykonujący review>
+**Reviewer:** <model>
 **Werdykt:** APPROVE | REQUEST CHANGES | NEEDS REWORK | NEEDS PRODUCT DECISION
 **Problemy:** X critical, Y high, Z medium, W low
 **HEAD:** <sha>
 
-<treść raportu>
+### Ocena ogólna
+Jedno lub dwa zdania. Co uruchomiono, a czego nie sprawdzono.
+
+### [HIGH] H1 — <tytuł>
+**Po ludzku:** jedno zdanie bez żargonu, co zobaczy lub straci użytkownik.
+**Co:** `plik:linia` i problem.
+**Kiedy:** jak realny użytkownik na to trafi. Odtworzone | z czytania kodu.
+**Poprawka:** kierunek w jednym zdaniu. Kod tylko, gdy rozwiązanie nie jest oczywiste.
+**Dotyczy:** [T2.2](../plans/<slug>/backlog.md) (jeśli gałąź realizuje zadania z backlogu)
+
+### Medium i low
+Krótka lista: M1, L1…, z oznaczeniem kandydatów na known gap.
 ```
 
-4. **Tryb RE-REVIEW** — dopisz (Edit) na końcu istniejącego pliku sekcję `## Runda N — YYYY-MM-DD` z polami: `Zakres: diff <sha>..<sha> (+ blast radius: <moduły>)`, `Status poprzednich: [C1 zamknięty, H2 otwarty, ...]`, `Werdykt`, `Problemy`. Zaktualizuj `Werdykt (aktualny)` w nagłówku pliku.
-5. Po zapisaniu wyświetl ścieżkę do pliku.
+Runda re-review ma `## Runda N — data` i te same pola, a `Zakres` brzmi `diff <sha>..<sha> (+ blast radius: <moduły>)` i dochodzi `**Status poprzednich:** H1 zamknięta, H2 otwarta`. Zaktualizuj `Werdykt (aktualny)` na górze pliku.
 
-**Ważne:** Raport jest artefaktem **read-only wobec kodu** — skill NIE wdraża poprawek ani nie modyfikuje kodu źródłowego. Tylko dokumentuje znaleziska. Użytkownik decyduje, co wdrożyć.
+Jeśli zlecenie mówi, żeby nie zapisywać raportu, oddaj tę samą treść w odpowiedzi. Na końcu podaj ścieżkę raportu, werdykt i liczby.
 
-## Convention linkowania w raporcie
-
-Linki w raporcie używają standard markdown (relative paths): `[label](relative/path/to/file.md#anchor)`, anchor lowercase + dashes.
-
-**Task IDs jako lingua franca:** jeśli branch pracował z `doc/plans/<slug>/backlog.md` (folder per inicjatywa), mapuj findings na konkretne taski `T<slice>.<num>`:
-
-```markdown
-### [HIGH] H2 — Race condition w upload pipeline
-
-**Dotyczy:** [T2.2 Upload pipeline](../plans/<slug>/backlog.md#t22) z `src/services/offline-blob-uploader.ts`
-```
-
-To pozwala orkiestratorowi przy decyzji FIX/BACKLOG/SKIP wskazać agentowi konkretny task do reopen'u.
+$ARGUMENTS
